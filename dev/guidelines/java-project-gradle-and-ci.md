@@ -28,22 +28,37 @@ When updating the Java version, update build configuration, CI inputs, local run
 
 ## 3. Shared Gradle plugins
 
-Prefer the established `dev.siroshun.gradle.plugins` plugins used across OKOCRAFT repositories for common Java, bundling, publication, and related build behavior.
+Prefer the established `dev.siroshun.gradle.plugins` plugins used across OKOCRAFT repositories for common Java, bundling, publication, and related build behavior. Choose the one that matches the project type:
 
-For example, repositories that use `jcommon` SHOULD configure common Java and test behavior through its extension rather than reproduce equivalent task configuration in every subproject.
+| Project | Plugin |
+| --- | --- |
+| Java library, published to Maven Central | `java-lib` (with `publication { }`; a multi-module repository adds `maven-central-portal` to its root) |
+| Not published Java module | `jcommon` |
+| Paper / Folia plugin | `paper-plugin` (`paper-nms` when it uses the server's internals) |
+| Velocity plugin | `velocity-plugin` |
+
+Configure Java and test behavior through the plugins' extensions rather than reproduce equivalent task configuration in every subproject.
 
 ```kotlin
 plugins {
-    alias(libs.plugins.jcommon)
+    alias(libs.plugins.paperPlugin)
 }
 
-jcommon {
-    setupJUnit(libs.junit.bom)
-    setupMockito(libs.mockito)
+repositories {
+    mavenCentral()
 }
+
+jdk { release = 25 }                       // the default of the platform plugins; required for java-lib / jcommon
+tests {
+    junit(libs.junit.bom)
+    mockito(libs.mockito)
+}
+paperPlugin { paper(libs.platform.paper) }
 ```
 
-The exact Java version in an individual repository may change over time; the important rule is to keep the version centralized and aligned with CI.
+`./gradlew describe` prints what a project is (type, JDKs, entry commands); `./gradlew fix` applies the deterministic fixes (imports, trailing whitespace, final newline); `quick` runs the tests on the build JDK and `check` runs everything.
+
+The Java version of a repository is `jdk { release }` and `jdk { testOn(...) }`; keep it aligned with CI. A multi-module build declares the plugins its modules apply in the root project with `apply false`, and a project that applies a Paper or Velocity plugin declares `repositories { mavenCentral() }` itself.
 
 Do not add custom build logic when an existing shared plugin already defines the same organization-wide convention.
 
@@ -63,7 +78,7 @@ junit = "..."
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 
 [plugins]
-jcommon = { id = "dev.siroshun.gradle.plugins.jcommon", version.ref = "gradle-plugins" }
+paperPlugin = { id = "dev.siroshun.gradle.plugins.paper-plugin", version.ref = "gradle-plugins" }
 ```
 
 Alias names SHOULD describe the role of the dependency consistently. Existing OKOCRAFT projects commonly use prefixes such as `platform-` for platform APIs and clear names such as `junit-bom` or `slf4j-api` for shared libraries.

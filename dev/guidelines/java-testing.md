@@ -518,9 +518,9 @@ These revisions are reference points, not requirements for current implementatio
 The baseline repositories use the following shared configuration pattern:
 
 ```kotlin
-jcommon {
-    setupJUnit(libs.junit.bom)
-    setupMockito(libs.mockito)
+tests {
+    junit(libs.junit.bom)
+    mockito(libs.mockito)
 }
 ```
 
