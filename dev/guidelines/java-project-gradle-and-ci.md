@@ -10,7 +10,7 @@ These guidelines define defaults for new code and code being materially changed.
 
 ## 1. Build system
 
-New Java projects SHOULD use Gradle with the Kotlin DSL. Existing projects using another supported build system, such as Maven, do not need to migrate solely for consistency.
+Java projects MUST use Gradle with the Kotlin DSL.
 
 A repository that uses Gradle MUST include and use the Gradle Wrapper. Gradle documentation and CI SHOULD invoke `./gradlew` rather than depend on a system-installed Gradle version.
 
@@ -152,7 +152,7 @@ Warnings that indicate an upcoming Java, Gradle, or plugin incompatibility SHOUL
 
 ## 10. GitHub Actions
 
-Repositories SHOULD use reusable workflows from `okocraft/workflows` instead of duplicating organization-wide Gradle or Maven CI logic.
+Repositories SHOULD use reusable workflows from `okocraft/workflows` instead of duplicating organization-wide Gradle CI logic.
 
 A repository workflow SHOULD primarily declare repository-specific inputs such as:
 
