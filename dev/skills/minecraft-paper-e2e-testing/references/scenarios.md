@@ -71,6 +71,8 @@ export default defineScenario({
 
 ## 5. Common causes of wrong results
 
+- The check passes without the plugin. The platform often does the same thing on its own: vanilla leaf decay fires the same event as a decay plugin, and Velocity sends a kicked player to its first server by itself. Run `paper-e2e run --control` for every new scenario, and make the platform's own behavior unable to explain the result (turn `random_tick_speed` off; use a fallback server that is not the proxy's first server).
+- The wrong jar was tested. The plugin jar of a Gradle build is the shadow jar of `./gradlew build`; a stale jar left in `build/libs` is installed without any error. Compare the SHA-256 in the report header.
 - The control channel is broken (the bot died, was disconnected, or missed messages), so a "not received" result is meaningless. Always include the control.
 - A previous step left state behind (dead players, leftover entities, active effects).
 - Timing: the observation window is too short for scheduled work, or the check ran before the server applied a teleport.
