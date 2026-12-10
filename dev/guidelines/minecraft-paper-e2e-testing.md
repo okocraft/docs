@@ -63,13 +63,45 @@ Durable lessons (new viewpoints, unreliable operations, platform pitfalls) go ba
 
 ## 7. Shared tooling
 
-The reference harness (TypeScript, mineflayer) and the E2E helper plugin live in [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e). Projects SHOULD use them instead of building their own, and propose improvements there. Paper/Folia thread ownership still applies: the helper plugin is Paper-only, so a Paper run does not establish Folia safety (see [Paper and Folia Scheduling and Threading](paper-folia-scheduling-and-threading.md)).
+The reference tooling (TypeScript, mineflayer) and the helper plugins live in [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e) and are used as the package `@okocraft/paper-e2e` (the `paper-e2e` CLI). Projects MUST use it instead of building their own harness, and SHOULD propose improvements there. Do not copy the harness into a repository.
 
-## 8. Review checklist
+The helper plugins are test-only. The Paper one is Paper-only, so a Paper run does not establish Folia safety (see [Paper and Folia Scheduling and Threading](paper-folia-scheduling-and-threading.md)).
+
+## 8. Repository layout
+
+A repository that has E2E tests keeps them in `e2e/` and nowhere else:
+
+- `e2e/e2e.config.json` declares what runs. The Minecraft version of a Paper plugin (or the Velocity version of a proxy plugin) MUST come from the repository's version catalog (`{ "fromCatalog": "../gradle/libs.versions.toml#paper" }`), so the E2E environment cannot drift from the version the plugin compiles against and Renovate bumps one place. The plugin jars are globs of what the repository's own Gradle build produced.
+- `e2e/*.scenario.ts` hold one scenario per planned operation. The scenario `id` and `covers` use the IDs of `TESTING.md` unchanged.
+- `e2e/package.json` and its lockfile pin the tooling version. `paper-e2e init` creates the folder and never overwrites a file.
+- Reports and downloads go to `e2e/.e2e/` (ignored by Git).
+
+`paper-e2e run` prepares the server, runs every scenario on a fresh server and writes the report (the commit, the Paper/Velocity builds, Java, the client protocol and a checksum of every installed jar are recorded for you; do not retype them). Dependencies other than the plugin under test are declared in the config, a download needs its SHA-256.
+
+## 9. Showing that a check can fail
+
+A check that has never failed proves nothing, and a scenario that passes on the first run is the most likely one to be wrong. Before a new scenario is relied on:
+
+- **Control run.** Run it once with `paper-e2e run --control` (the plugin under test is not installed). The checks that prove the plugin's behavior MUST fail there, and the checks of the platform's own behavior (the controls inside the scenario) MUST still pass. The report says it is a control run.
+- **Mutation.** For a negative or timing check that a control run cannot show (a cooldown, a permission test), break the plugin on purpose in a scratch copy (remove the cooldown, grant the permission) and confirm that exactly the check for that rule fails. Never commit the mutation.
+- A negative check ("must not be delivered") MUST sit next to a positive control in the same scenario (§3). The control run and mutation do not replace it.
+
+## 10. Velocity
+
+A proxy plugin is tested with `platform: "velocity"`: a Velocity proxy with the plugin under test, plain Paper backends for the players to stay on (declared per scenario, `backends: ["hub", "game"]`; the first one is where players join), and bots connected to the proxy. The scope is a plugin that works on the proxy alone. A plugin that needs its Paper half, or a Paper plugin and a Velocity plugin working together, is outside the shared tooling for now: say so in the report and mark what was not run `UNVERIFIED`.
+
+Observe a proxy plugin through what the bot received (chat, kick reasons), where the proxy says the player is (`env.serverOf`), and the proxy and backend logs. Plugins may register their commands late; wait for the command (`env.waitForCommand`) instead of sleeping.
+
+## 11. When to run it
+
+E2E tests are not part of `./gradlew check`. Before a release, a person starts the repository's `e2e` workflow (`workflow_dispatch`, calling the shared `okocraft/workflows` `paper-e2e.yml`), and the report (job summary and artifact) is checked and referred to in the release notes. A failed or `UNVERIFIED` result is not a reason to skip the release by itself: decide it explicitly. Agents run `paper-e2e run` locally after a change to a code path that touches the platform (§1).
+
+## 12. Review checklist
 
 - [ ] The E2E test covers behavior that a lighter test cannot prove.
 - [ ] Scenarios trace back to `OP-xxx` / `VP-xxx` (or the ad-hoc viewpoints are stated).
-- [ ] Every result has evidence; negative checks have a control.
+- [ ] Every result has evidence; negative checks have a control, and a new scenario was shown to fail (control run or mutation, §9).
 - [ ] Items that were not run are `UNVERIFIED` with a reason.
 - [ ] The server is loopback-only; versions and any protocol translation are recorded in the report.
+- [ ] The scenarios are in `e2e/`, the versions come from the version catalog, and the tooling is not copied.
 - [ ] No push, pull request, or release was made without an explicit request.

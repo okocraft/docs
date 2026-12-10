@@ -1,31 +1,34 @@
 # Environment and Execution
 
-Use the harness and helper plugin from [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e) (clone it or use an existing checkout). Its README has the commands; this file explains the decisions and the pitfalls.
+The tooling is the package `@okocraft/paper-e2e` ([okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e); its README is the reference for commands and the config format). This file explains the decisions and the pitfalls.
 
 ## 1. Prerequisites
 
 | Need | Notes |
 | --- | --- |
-| Java matching the Minecraft version | Paper for current Minecraft needs a recent JDK (check the Paper requirements for the version). Use a JDK path in `--java` when several are installed. |
-| Node.js 24+ and pnpm | The harness runs TypeScript directly with Node type stripping. |
-| Gradle wrapper | Only to build the helper plugin. |
-| Network | Paper (PaperMC Fill API), ViaVersion/ViaBackwards (Hangar), npm, Maven. Behind an HTTP proxy set `NODE_USE_ENV_PROXY=1` for the harness downloads. |
+| Java matching the Minecraft version | Paper for current Minecraft needs a recent JDK (check the Paper requirements for the version). The CLI uses `$JAVA_HOME` or `--java`. |
+| Node.js 24+ and pnpm | The CLI is plain JavaScript; scenarios are TypeScript run by Node's type stripping. |
+| The plugin built by its own Gradle build | `./gradlew build`; the E2E config lists the jars. |
+| Network | Paper and Velocity (PaperMC Fill API), ViaVersion/ViaBackwards (Hangar), LuckPerms, npm. Behind an HTTP proxy set `NODE_USE_ENV_PROXY=1`. |
 
 No Minecraft account and no human client are needed.
 
-Check the versions before starting, because a mismatch fails late and unclearly: `node --version` (24+), `pnpm --version`, and `java --version` (the harness passes `--java`; recent Paper needs Java 25, while the machine's default may be older). Getting them without root: download a Temurin 25 JDK tarball from <https://adoptium.net/temurin/releases/> (or the Adoptium API) and a Node.js 24 tarball from <https://nodejs.org/dist/latest-v24.x/>, extract both into a work directory, and put their `bin` directories first in `PATH` (and pass `--java <jdk>/bin/java` to the harness). pnpm can be installed with `npm install -g pnpm`. If the required runtime is not installed, install it before doing anything else instead of working around it.
+Check the versions before starting, because a mismatch fails late and unclearly: `node --version` (24+), `pnpm --version`, and `java --version` (recent Paper needs Java 25, while the machine's default may be older). Getting them without root: download a Temurin JDK tarball from <https://adoptium.net/temurin/releases/> and a Node.js tarball from <https://nodejs.org/dist/latest-v24.x/>, extract both into a work directory, put their `bin` directories first in `PATH` and set `JAVA_HOME`. pnpm can be installed with `npm install -g pnpm`. If the required runtime is not installed, install it before doing anything else instead of working around it.
 
-## 2. Build the environment
+## 2. Set up and run
 
-1. Build the plugin under test the way its repository documents (for example `./gradlew build`). Record the commit SHA.
-2. Build the helper plugin (`paper-e2e/helper-plugin`, `./gradlew build`).
-3. `node src/cli.ts prepare --dir <server-dir> --minecraft <version>` downloads Paper (SHA-256 verified) and, when the bot library does not support that version, ViaVersion and ViaBackwards.
-4. Copy into `<server-dir>/plugins`: the plugin under test, its required dependencies (at the versions the project declares), and the helper plugin.
-5. Start with the harness. It writes `eula.txt` and `server.properties` (loopback, `online-mode=false`, flat world, peaceful, small view distance) and deletes worlds for a fresh start.
+```sh
+./gradlew build                               # the plugin jars the config lists
+paper-e2e init                                # once: creates e2e/ (a Velocity plugin: --platform velocity --backend-minecraft <version>)
+cd e2e && pnpm install && pnpm run e2e        # paper-e2e run
+```
 
-Every scenario starts with fresh worlds only. Plugin data and server files survive between scenarios (`ops.json`, `usercache.json`, the plugin's own data folder, LuckPerms data), so a result can depend on an earlier scenario. List what must be reset with `--reset <path>` (relative to the server directory, repeatable), for example `--reset plugins/<Plugin> --reset ops.json --reset usercache.json --reset plugins/LuckPerms`.
+`init` reads the plugin name from the jar in `build/libs` and the Minecraft (or Velocity) version from `gradle/libs.versions.toml`; pass `--minecraft` / `--plugin-name` when it cannot. Edit `e2e/e2e.config.json` for what the plugin needs:
 
-Check that the plugin loaded: the log has `Enabling <Plugin>` and no `ERROR` or exception caused by it. Treat unrelated startup noise explicitly (for example flat world generator-settings warnings) and say so in the report. `No key layers in MapLike[{}]` is printed as `ERROR` on every start of the flat test world and is harmless; `server.errors()` in the harness already skips it, so use that for error scans.
+- `dependencies`: `"luckperms"`, or `{ "url", "sha256" }` for another plugin (a checksum is required).
+- `reset`: plugin data that must not survive between scenarios (`plugins/<Plugin>`, `ops.json`, `usercache.json`, LuckPerms data). Worlds are always fresh. Plugin data and server files otherwise survive, so a result can depend on an earlier scenario.
+
+Every scenario starts a new server (a new proxy and new backends for a proxy plugin). The first run downloads and caches Paper; later runs only replace the plugin jars. Check that the plugin loaded: the log has `Enabling <Plugin>` (Paper) or `Loaded plugin <id>` (Velocity) and no `ERROR` or exception caused by it. The smoke scenario of `init` checks this. Treat unrelated startup noise explicitly and say so in the report; `No key layers in MapLike[{}]` is printed as `ERROR` on every start of the flat test world and is harmless (`server.errors()` skips it).
 
 If the Paper version you need is not available, use the nearest available version at or above the plugin's minimum, and record the difference.
 
@@ -47,13 +50,13 @@ Prefer, in this order:
 
 1. The plugin's real commands and permissions, run by a bot (an operator bot for admin commands). This also covers command registration and permissions.
 2. Vanilla console commands: `tp`, `kill`, `effect`, `setblock`, `summon`, `gamerule`, `team`, `difficulty`, `data get`, `execute`.
-3. Helper plugin commands: `e2epos` (read position), `e2espawn`/`e2ehealth`/`e2eexists` (entities), `e2eequip`, `e2elisten` (log an event class after all other listeners). They print structured `E2E <TAG> key=value` lines that the harness parses.
+3. Helper plugin commands: `e2epos` (read position), `e2espawn`/`e2ehealth`/`e2eexists` (entities), `e2eequip`, `e2esound` (play a sound the way plugins do), `e2ecount` (count blocks in a cuboid), `e2elisten` (log an event class after all other listeners), `e2ecancel` (cancel an event class, to test that a plugin respects another plugin). On a proxy: `e2eplayers`, `e2eservers`, `e2ecommand`, `e2eexec`, `e2elisten`. They print structured `E2E <TAG> key=value` lines that the harness parses.
 
 Observe in this order of strength: what a bot received (messages, packets), then server state read through the helper or `data get`, then log lines. Prefer a bot's received data for anything a player should see.
 
 ### Permissions
 
-For checks that depend on permissions, use a real permission plugin: `prepare --plugin luckperms` installs LuckPerms, and scenarios call `env.permission(player, node, "true" | "false" | "unset")` (`lp user <player> permission ...`).
+For checks that depend on permissions, use a real permission plugin: `"dependencies": ["luckperms"]` in the config installs LuckPerms, and Paper scenarios call `env.permission(player, node, "true" | "false" | "unset")` (`lp user <player> permission ...`). On a Velocity proxy LuckPerms' command is `lpv`; it has no helper, so grant to a group before the players join (`setupCommands: ["lpv group default permission set <node> true"]`) or run `lpv` on the proxy console.
 
 - Do not op the bot under test: operators get Bukkit's `default: op` permissions, which hides missing grants. Use an operator bot only as the "allowed" control.
 - Cover the default state (no grant), an explicit grant, and an explicit denial.
@@ -64,19 +67,20 @@ For checks that depend on permissions, use a real permission plugin: `prepare --
 ## 5. Execution
 
 ```sh
-node src/cli.ts run --dir <server-dir> --minecraft <version> --java <java> <scenario>...
+paper-e2e run [--only <id>]... [--parallel <n>] [--control]
 ```
 
 - Each scenario runs on a fresh server; the server is stopped gracefully so persistence checks work, and killed on harness exit.
-- Output: `report.md`, `results.json`, and the console log of every scenario in `<out>/logs/<scenario id>.log` (every console line and every command sent). `<server-dir>/e2e-console.log` only holds the last run, because each scenario starts a new log.
+- Output in `e2e/.e2e/report`: `report.md` (with the environment header), `results.json`, and the console log of every scenario and server in `logs/` (every console line and every command sent).
 - Exit code is non-zero when a check fails.
+- `--control` installs without the plugin under test: use it once per new scenario to show that its checks can fail (see the guideline).
 
 ### Keeping a run short
 
 Measured on a real run (28 server starts for 9 scenarios, about 20 minutes of server time): about half of the time is boot, bot joining and shutdown, which every fresh server pays, and most of the rest is fixed sleeps. Plan for it:
 
 - Use `--parallel <n>` (at most one worker per CPU core) to run independent scenarios at once. Each still gets a fresh server on its own port. Four sample scenarios took 86 s one after another and 35 s with four workers.
-- The first `run` creates a start-up archive (`<server-dir>/.e2e/app.jsa`); each later start is about 5 s faster. Delete it after changing Java or `paper.jar`.
+- The first `run` creates a start-up archive (`e2e/.e2e/server/.e2e/app.jsa`); each later start is about 5 s faster. Delete it after changing Java or `paper.jar` (`--refresh` re-downloads everything).
 - After a fix, re-run only what is needed with `--only <id>`; run the whole set once at the end. Re-runs and exploratory probes were a large share of the measured server time.
 - Explore on one long-lived server (start it once, send commands, read the log) instead of starting a server per question, then write the result down as a scenario.
 - Wait for the condition: `sayUntil`, `helper`, `permission`, `waitFor` and `runUntil` return when the server has answered. A check that something does **not** happen needs a fixed window; keep it as short as the plugin's own timing allows (a cooldown sets the minimum) and give it a control.

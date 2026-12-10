@@ -9,7 +9,7 @@ Use this skill to **execute** in-game checks automatically: build a Paper test e
 
 Read the [E2E Testing Guidelines](../../guidelines/minecraft-paper-e2e-testing.md) first. They define when E2E is appropriate, the evidence rules, and the safety rules that this skill applies.
 
-Tooling (TypeScript harness, helper plugin) lives in [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e). Do not copy it into the target repository; use it from a checkout.
+Tooling is the package `@okocraft/paper-e2e` (the `paper-e2e` CLI; source and README in [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e)). A repository with E2E tests has an `e2e/` folder that pins it; do not copy the harness into the repository.
 
 ## Principles
 
@@ -27,9 +27,9 @@ Run the stages in order. Each stage has a reference; read it when you reach the 
 | Stage | Goal | Output | Reference |
 | --- | --- | --- | --- |
 | 0. Inputs | Know what to verify | Operations to run, target commit, versions | below |
-| 1. Environment | A reproducible server, bots, and helper plugin | Prepared server directory, version record | [`environment.md`](references/environment.md) |
+| 1. Environment | `e2e/` exists and `paper-e2e run` works (Paper or Velocity, helper plugin, bots) | `e2e/e2e.config.json`, `e2e/package.json` | [`environment.md`](references/environment.md) |
 | 2. Scenarios | Turn operations into executable scenarios | One scenario per operation, with controls | [`scenarios.md`](references/scenarios.md) |
-| 3. Execution | Run scenarios and collect evidence | `results.json`, `report.md`, server logs | [`environment.md`](references/environment.md) |
+| 3. Execution | Run scenarios, show they can fail, collect evidence | `e2e/.e2e/report/` (`report.md`, `results.json`, logs) | [`environment.md`](references/environment.md) |
 | 4. Report | Present results and defects honestly | Report following the template | [`report-template.md`](references/report-template.md) |
 
 ### Stage 0 — Inputs
@@ -41,7 +41,7 @@ Run the stages in order. Each stage has a reference; read it when you reach the 
 
 ### Stage 1 — Environment
 
-Build the server and bots as described in [`environment.md`](references/environment.md): Paper, the plugin under test and its dependencies, the helper plugin, and bots. Record every version.
+If the repository has no `e2e/` folder, run `paper-e2e init` (see [`environment.md`](references/environment.md)); otherwise read `e2e/e2e.config.json`. Build the plugin the way its repository documents (`./gradlew build`), then `paper-e2e run` prepares everything else: the Paper (or Velocity) build the project compiles against, the helper plugin, protocol translation and the declared dependencies. The report records every version and checksum, so do not retype them. Check that a smoke scenario (the plugin enables, a player can join) passes before writing more.
 
 ### Stage 2 — Scenarios
 
@@ -49,7 +49,9 @@ Map each operation to a scenario as described in [`scenarios.md`](references/sce
 
 ### Stage 3 — Execution
 
-Run each scenario on a fresh server. Capture the console log and results. A scenario that throws is a `FAIL`; investigate whether the plugin or the scenario is wrong before reporting. Repeat a failing scenario once with logging before concluding. Do not retry until it passes.
+Run each scenario on a fresh server (`paper-e2e run`, `--only <id>` to re-run). A scenario that throws is a `FAIL`; investigate whether the plugin or the scenario is wrong before reporting. Repeat a failing scenario once with logging before concluding. Do not retry until it passes.
+
+Show that each new scenario can fail: run `paper-e2e run --control` once (the plugin under test is not installed; its checks must fail and its controls must pass), and use a mutation of the plugin in a scratch copy for rules that a control run cannot show (see the guideline, "Showing that a check can fail").
 
 ### Stage 4 — Report
 
