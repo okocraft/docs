@@ -12,7 +12,7 @@ These guidelines define defaults for new code and code being materially changed.
 
 Java projects MUST use Gradle with the Kotlin DSL.
 
-A repository that uses Gradle MUST include and use the Gradle Wrapper. Gradle documentation and CI SHOULD invoke `./gradlew` rather than depend on a system-installed Gradle version.
+A repository MUST include and use the Gradle Wrapper. Gradle documentation and CI SHOULD invoke `./gradlew` rather than depend on a system-installed Gradle version.
 
 Do not hand-edit generated wrapper scripts or the wrapper JAR. Update the wrapper through Gradle and commit the resulting wrapper files together.
 
