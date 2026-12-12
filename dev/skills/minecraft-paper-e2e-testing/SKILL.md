@@ -41,11 +41,17 @@ Run the stages in order. Each stage has a reference; read it when you reach the 
 
 ### Stage 1 — Environment
 
-If the repository has no `e2e/` folder, run `paper-e2e init` (see [`environment.md`](references/environment.md)); otherwise read `e2e/e2e.config.json`. Build the plugin the way its repository documents (`./gradlew build`), then `paper-e2e run` prepares everything else: the Paper (or Velocity) build the project compiles against, the helper plugin, protocol translation and the declared dependencies. The report records every version and checksum, so do not retype them. Check that a smoke scenario (the plugin enables, a player can join) passes before writing more.
+If the repository has no `e2e/` folder, run `paper-e2e init` (see [`environment.md`](references/environment.md)); otherwise read `e2e/e2e.config.json`. Build the plugin the way its repository documents (`./gradlew build`), then `paper-e2e run` prepares everything else: the Paper (or Velocity) build the project compiles against, the helper plugin, protocol translation and the declared dependencies. The report records every version and checksum, so do not retype them. Check that a smoke scenario (the plugin enables, a player can join) passes before writing more, and that `paper-e2e check` passes on what exists.
 
 ### Stage 2 — Scenarios
 
-Map each operation to a scenario as described in [`scenarios.md`](references/scenarios.md). Keep the mapping explicit (`OP-001` → `op-001-*.scenario.ts`). Saving scenarios in the target repository is optional; ask the user where they should live if they would be reused.
+Map each operation to a scenario as described in [`scenarios.md`](references/scenarios.md): one plan item, one file named after it (`BT-003` → `bt-003.scenario.ts`), in `e2e/`. For each item:
+
+1. Read its Setup, Operation and Pass criteria and its `Covers:` line.
+2. Start from the template of `paper-e2e init` or the example in `scenarios.md`: Setup → `setupCommands`/`files`/the start of `run`, each Operation action → a `t.step`, each Pass criterion → a named entry of `expect`.
+3. Run `paper-e2e check --fix` until it passes, then `paper-e2e run --only <id>`, then `paper-e2e run --control --only <id>`.
+
+If the plan lacks the item a scenario needs (for example the baseline `OP-000`), add it to `TESTING.md` first: the linter requires every scenario `id` to be a plan item.
 
 ### Stage 3 — Execution
 

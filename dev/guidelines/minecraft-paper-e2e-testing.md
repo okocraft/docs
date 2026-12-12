@@ -72,11 +72,24 @@ The helper plugins are test-only. The Paper one is Paper-only, so a Paper run do
 A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 
 - `e2e/e2e.config.json` declares what runs. The Minecraft version of a Paper plugin (or the Velocity version of a proxy plugin) MUST come from the repository's version catalog (`{ "fromCatalog": "../gradle/libs.versions.toml#paper" }`), so the E2E environment cannot drift from the version the plugin compiles against and Renovate bumps one place. The plugin jars default to what the repository's own Gradle build produced (`../build/libs/*.jar`).
-- `e2e/*.scenario.ts` hold one scenario per planned operation. The scenario `id` and `covers` use the IDs of `TESTING.md` unchanged.
+- `e2e/<id>.scenario.ts` holds one scenario per planned operation, named after its `TESTING.md` ID in lower case (`bt-003.scenario.ts`); the scenario `id` is that ID unchanged. `support.ts` holds helpers about the plugin's domain only.
 - A repository installs nothing for the tooling: the version it was written for is `paperE2e` in `e2e/e2e.config.json` (Renovate updates it; the shared E2E workflow downloads and verifies that release), so there is no `package.json`, lockfile, `tsconfig.json` or `.gitignore` to maintain. `paper-e2e init` creates the folder and never overwrites a file.
 - Reports and downloads go to `e2e/.e2e/` (ignored by Git).
 
 `paper-e2e run` prepares the server, runs every scenario on a fresh server and writes the report (the commit, the Paper/Velocity builds, Java, the client protocol and a checksum of every installed jar are recorded for you; do not retype them). Dependencies other than the plugin under test are declared in the config, a download needs its SHA-256.
+
+## 8a. Code quality of scenarios
+
+`paper-e2e check` (formatter, linter with the scenario rules, types, plan) MUST pass before a scenario change is committed; the shared workflow runs it before the scenarios. Its rules are described in the package README and are not repeated here. What it cannot enforce, scenarios MUST follow:
+
+- Every pass criterion of the plan item maps to at least one named expectation, worded as what a player or operator observes. An expectation that only mirrors the implementation is not one.
+- A "must not happen" check has a stated observation window (`t.pause(ms, reason)`, with the number named and its source in a comment) and a positive control in the same scenario (§3).
+- A wait is named by what it waits for: use `act`/`settle`/`waitUntil`, or `t.pause` for game time. A longer pause is never the fix for a flaky check; find the condition to wait for.
+- `expectedErrors` entries state why the error is part of the behavior under test (`because`).
+- A failure in setup is an abort or `UNVERIFIED`, never a pass. Do not catch an error to make a scenario continue.
+- Never edit `TESTING.md` or a scenario's expectation to make a test pass: change it only when the plan was wrong, and say so in the commit.
+- A scenario file contains one scenario; its helpers are plugin-domain functions in `support.ts`. Do not copy harness code, and do not wrap harness calls in repository helpers that only rename them.
+- Comments explain a non-obvious reason (why a pause is that long, why a world is created that way), not what the next line does.
 
 ## 9. Showing that a check can fail
 
@@ -103,5 +116,6 @@ E2E tests are not part of `./gradlew check`. Before a release, a person starts t
 - [ ] Every result has evidence; negative checks have a control, and a new scenario was shown to fail (control run or mutation, §9).
 - [ ] Items that were not run are `UNVERIFIED` with a reason.
 - [ ] The server is loopback-only; versions and any protocol translation are recorded in the report.
-- [ ] The scenarios are in `e2e/`, the versions come from the version catalog, and the tooling is not copied.
+- [ ] The scenarios are in `e2e/`, named after their plan items, the versions come from the version catalog, and the tooling is not copied.
+- [ ] `paper-e2e check` passes, and §8a holds where it cannot be checked mechanically.
 - [ ] No push, pull request, or release was made without an explicit request.
