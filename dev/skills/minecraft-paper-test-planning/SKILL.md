@@ -69,6 +69,20 @@ Group multiple viewpoints into as few repeatable in-game operations as practicab
 
 Add typical duration and troubleshooting/reproducibility notes only when useful. Prefer a single operation checking several outcomes over many isolated tests. Make preconditions and expected results explicit so a different operator can repeat the test.
 
+### 5a. Make every operation executable
+
+An operation is only as good as the scenario that can be written from it (see [Minecraft / Paper End-to-End Testing](../minecraft-paper-e2e-testing/SKILL.md)). For each `OP`, state in **Verify** the five things the scenario needs, so that a person or an agent does not have to invent them:
+
+1. **Who observes**: the player (a bot), the console, another player, the proxy.
+2. **Through which channel**: a received chat message (with its text or translation key), a sound, a particle, a block state, a kick reason, the server a player is on, or a log line. Prefer what a client receives over a log line.
+3. **The control**: for every "must not happen", the same action in a state where it must happen (another player, the allowed actor, outside the protected area, the same operation a second later). A negative without a control proves nothing.
+4. **How it can fail**: the rule that would break (the cooldown, the permission, the exclusion) so that a mutation or a run without the plugin shows the check fails. If no such way exists, the check is weak: redesign it.
+5. **The fixed setup**: coordinates, names, configuration and permissions, so the result does not depend on randomness or on what ran before.
+
+Write `OP` IDs so that one scenario file (`e2e/op-001-<name>.scenario.ts`) corresponds to one `OP`, and keep the IDs in the scenario's `id` and `covers`.
+
+For a **Velocity plugin** the viewpoints come from the proxy's events and commands, not from the game world: login (allowed or refused, with the reason), choosing and switching servers, kicks and fallbacks, commands (including the ones that are registered late, and the permissions they run with), configuration and reload, and the messages sent to players. Test it with plain Paper backends; a behavior that needs the plugin's Paper half is a separate `OP` that cannot be run with the shared tooling (say so and mark it `UNVERIFIED`).
+
 ### 6. Index Conditional Test Areas (`CT-xxx`)
 
 Document platform-sensitive areas that merit **additional checks only if a relevant upstream change occurs**. For each area specify the triggering type of change, related `DP` IDs, possible user-visible regressions, and a targeted verification approach.

@@ -69,8 +69,10 @@ Describe the plugin's game-facing functionality covered by these guidelines, the
 2. <Any required follow-up action.>
 
 **Verify / PASS criteria:**
-- <Expected visible outcome with a clear time or stopping condition where relevant.>
+- <Expected visible outcome with a clear time or stopping condition where relevant, and the channel it is observed through (message, sound, particle, block state, kick reason, server of the player, log line).>
 - <Important side effect that must NOT happen, when relevant.>
+
+**Control and failure mode:** <The state in which the "must not" action must work, and the rule whose removal would make this operation fail.>
 
 **Covers:**
 - VP-001
