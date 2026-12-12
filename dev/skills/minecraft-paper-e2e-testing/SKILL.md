@@ -27,7 +27,7 @@ Run the stages in order. Each stage has a reference; read it when you reach the 
 | Stage | Goal | Output | Reference |
 | --- | --- | --- | --- |
 | 0. Inputs | Know what to verify | Operations to run, target commit, versions | below |
-| 1. Environment | `e2e/` exists and `paper-e2e run` works (Paper or Velocity, helper plugin, bots) | `e2e/e2e.config.json`, `e2e/package.json` | [`environment.md`](references/environment.md) |
+| 1. Environment | `e2e/` exists and `paper-e2e run` works (Paper or Velocity, helper plugin, bots) | `e2e/e2e.config.json` | [`environment.md`](references/environment.md) |
 | 2. Scenarios | Turn operations into executable scenarios | One scenario per operation, with controls | [`scenarios.md`](references/scenarios.md) |
 | 3. Execution | Run scenarios, show they can fail, collect evidence | `e2e/.e2e/report/` (`report.md`, `results.json`, logs) | [`environment.md`](references/environment.md) |
 | 4. Report | Present results and defects honestly | Report following the template | [`report-template.md`](references/report-template.md) |

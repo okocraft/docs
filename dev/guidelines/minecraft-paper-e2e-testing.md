@@ -71,9 +71,9 @@ The helper plugins are test-only. The Paper one is Paper-only, so a Paper run do
 
 A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 
-- `e2e/e2e.config.json` declares what runs. The Minecraft version of a Paper plugin (or the Velocity version of a proxy plugin) MUST come from the repository's version catalog (`{ "fromCatalog": "../gradle/libs.versions.toml#paper" }`), so the E2E environment cannot drift from the version the plugin compiles against and Renovate bumps one place. The plugin jars are globs of what the repository's own Gradle build produced.
+- `e2e/e2e.config.json` declares what runs. The Minecraft version of a Paper plugin (or the Velocity version of a proxy plugin) MUST come from the repository's version catalog (`{ "fromCatalog": "../gradle/libs.versions.toml#paper" }`), so the E2E environment cannot drift from the version the plugin compiles against and Renovate bumps one place. The plugin jars default to what the repository's own Gradle build produced (`../build/libs/*.jar`).
 - `e2e/*.scenario.ts` hold one scenario per planned operation. The scenario `id` and `covers` use the IDs of `TESTING.md` unchanged.
-- `e2e/package.json` and its lockfile pin the tooling version. `paper-e2e init` creates the folder and never overwrites a file.
+- A repository installs nothing for the tooling: the version it was written for is `paperE2e` in `e2e/e2e.config.json` (Renovate updates it; the shared E2E workflow downloads and verifies that release), so there is no `package.json`, lockfile, `tsconfig.json` or `.gitignore` to maintain. `paper-e2e init` creates the folder and never overwrites a file.
 - Reports and downloads go to `e2e/.e2e/` (ignored by Git).
 
 `paper-e2e run` prepares the server, runs every scenario on a fresh server and writes the report (the commit, the Paper/Velocity builds, Java, the client protocol and a checksum of every installed jar are recorded for you; do not retype them). Dependencies other than the plugin under test are declared in the config, a download needs its SHA-256.

@@ -7,20 +7,21 @@ The tooling is the package `@okocraft/paper-e2e` ([okocraft/public-ops `paper-e2
 | Need | Notes |
 | --- | --- |
 | Java matching the Minecraft version | Paper for current Minecraft needs a recent JDK (check the Paper requirements for the version). The CLI uses `$JAVA_HOME` or `--java`. |
-| Node.js 24+ and pnpm | The CLI is plain JavaScript; scenarios are TypeScript run by Node's type stripping. |
+| Node.js 24+ | The CLI is plain JavaScript; scenarios are TypeScript run by Node's type stripping. Nothing is installed in the repository (no `package.json`, no lockfile). |
 | The plugin built by its own Gradle build | `./gradlew build`; the E2E config lists the jars. |
 | Network | Paper and Velocity (PaperMC Fill API), ViaVersion/ViaBackwards (Hangar), LuckPerms, npm. Behind an HTTP proxy set `NODE_USE_ENV_PROXY=1`. |
 
 No Minecraft account and no human client are needed.
 
-Check the versions before starting, because a mismatch fails late and unclearly: `node --version` (24+), `pnpm --version`, and `java --version` (recent Paper needs Java 25, while the machine's default may be older). Getting them without root: download a Temurin JDK tarball from <https://adoptium.net/temurin/releases/> and a Node.js tarball from <https://nodejs.org/dist/latest-v24.x/>, extract both into a work directory, put their `bin` directories first in `PATH` and set `JAVA_HOME`. pnpm can be installed with `npm install -g pnpm`. If the required runtime is not installed, install it before doing anything else instead of working around it.
+Check the versions before starting, because a mismatch fails late and unclearly: `node --version` (24+) and `java --version` (recent Paper needs Java 25, while the machine's default may be older). Getting them without root: download a Temurin JDK tarball from <https://adoptium.net/temurin/releases/> and a Node.js tarball from <https://nodejs.org/dist/latest-v24.x/>, extract both into a work directory, put their `bin` directories first in `PATH` and set `JAVA_HOME`. If the required runtime is not installed, install it before doing anything else instead of working around it.
 
 ## 2. Set up and run
 
 ```sh
 ./gradlew build                               # the plugin jars the config lists
-paper-e2e init                                # once: creates e2e/ (a Velocity plugin: --platform velocity --backend-minecraft <version>)
-cd e2e && pnpm install && pnpm exec paper-e2e run
+# CLI = the command of the paper-e2e README (npx --package <release URL of the version in e2e.config.json> paper-e2e)
+$CLI init                                     # once: creates e2e/ (a Velocity plugin: --platform velocity --backend-minecraft <version>)
+$CLI run                                      # `$CLI typecheck` checks the scenarios
 ```
 
 `init` reads the plugin name from the jar in `build/libs` and the Minecraft (or Velocity) version from `gradle/libs.versions.toml`; pass `--minecraft` / `--plugin-name` when it cannot. Edit `e2e/e2e.config.json` for what the plugin needs:
