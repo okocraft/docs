@@ -83,7 +83,7 @@ A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 `paper-e2e check` (formatter, linter with the scenario rules, types, plan) MUST pass before a scenario change is committed; the shared workflow runs it before the scenarios. Its rules are described in the package README and are not repeated here. What it cannot enforce, scenarios MUST follow:
 
 - Every pass criterion of the plan item maps to at least one named expectation, worded as what a player or operator observes. An expectation that only mirrors the implementation is not one.
-- A "must not happen" check is a `t.checkAbsent` with a control that is a check of the same scenario (or, when it cannot be, one named in another scenario with the reason), and a window whose length is a named constant with its source in a comment. Judge whether the control really shows that the observation works: the tooling only checks that it exists and passed.
+- A "must not happen" check is a `t.checkAbsent` with a control that is a check of the same scenario (add one to the scenario when it has none: a control in another scenario cannot be judged), and a window whose length is a named constant with its source in a comment. Judge whether the control really shows that the observation works: the tooling only checks that it exists and passed.
 - A wait is named by what it waits for: use `act`/`settle`/`waitUntil`, or `t.pause` for game time. A longer pause is never the fix for a flaky check; find the condition to wait for.
 - `expectedErrors` entries state why the error is part of the behavior under test (`because`).
 - A failure in setup is an abort or `UNVERIFIED`, never a pass. Do not catch an error to make a scenario continue.
@@ -126,7 +126,7 @@ Observe a proxy plugin through what the bot received (chat, kick reasons), where
 
 ## 11. When to run it
 
-E2E tests are not part of `./gradlew check`. Before a release, a person starts the repository's `e2e` workflow (`workflow_dispatch`, calling the shared `okocraft/workflows` `paper-e2e.yml`), and the report (job summary and artifact) is checked and referred to in the release notes. A failed or `UNVERIFIED` result is not a reason to skip the release by itself: decide it explicitly. Agents run `paper-e2e run` locally after a change to a code path that touches the platform (§1).
+E2E tests are not part of `./gradlew check`. Before a release, a person starts the repository's `e2e` workflow (`workflow_dispatch`, calling the shared `okocraft/workflows` `paper-e2e.yml`), and the report (job summary and artifact) is checked and referred to in the release notes. A failed or `UNVERIFIED` result fails the run (nobody saw it), and is not a reason to skip the release by itself: decide it explicitly. Agents run `paper-e2e run` locally after a change to a code path that touches the platform (§1).
 
 ## 12. Review checklist
 
