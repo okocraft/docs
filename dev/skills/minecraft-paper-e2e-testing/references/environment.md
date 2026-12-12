@@ -20,7 +20,7 @@ Check the versions before starting, because a mismatch fails late and unclearly:
 ```sh
 ./gradlew build                               # the plugin jars the config lists
 paper-e2e init                                # once: creates e2e/ (a Velocity plugin: --platform velocity --backend-minecraft <version>)
-cd e2e && pnpm install && pnpm run e2e        # paper-e2e run
+cd e2e && pnpm install && pnpm exec paper-e2e run
 ```
 
 `init` reads the plugin name from the jar in `build/libs` and the Minecraft (or Velocity) version from `gradle/libs.versions.toml`; pass `--minecraft` / `--plugin-name` when it cannot. Edit `e2e/e2e.config.json` for what the plugin needs:
