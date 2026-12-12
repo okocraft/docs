@@ -60,6 +60,7 @@ export default scenario({
 
 - **Assert on observations.** Use `bot.messages` (text and translation key), `bot.packets`, helper output (`env.position`, `env.helper`), and server log lines. Do not assert that a command "ran".
 - **Wait for the answer, not for time.** `env.act` (with `until`) and `env.settle` collect what the game sends; `env.waitUntil`, `bot.waitFor` and `server.runUntil` wait for what must happen. There is no `sleep`: `t.pause(ms, reason)` is for game time (a cooldown) and for the window of a negative check, sized from the plugin's timing, and the reason says why that long. Name the number as a constant with its source (`HUG_COOLDOWN_MS`).
+- **Write a negative check with `t.checkAbsent`**, never with `t.check`: it requires the control and the window, and the result is `UNVERIFIED` when the control did not pass.
 - **Pair every negative with a control.** For "player A must not receive X", also assert that player B does, in the same run. For "action denied", also assert it succeeds for an allowed actor or outside the protected area.
 - **When the control itself depends on the plugin, build another one.** If the plugin is what makes the positive case happen (for example the effect you want to compare against is the plugin's own), a plain "without the plugin" control is not available. Then use a control that does not need the plugin's logic: a second target that the plugin must treat differently (excluded vs. included), a run with the plugin's feature switched off by configuration, or the same scenario with the vanilla process only (for example random ticks) and the observation window fixed in advance. Say in the report which control you used and why.
 - **Count, do not just detect.** Count deliveries to catch duplicates.
@@ -95,7 +96,7 @@ export default scenario({
 
 ## 5. Common causes of wrong results
 
-- The check passes without the plugin. The platform often does the same thing on its own: vanilla leaf decay fires the same event as a decay plugin, and Velocity sends a kicked player to its first server by itself. Run `paper-e2e run --control` for every new scenario, and make the platform's own behavior unable to explain the result (turn `random_tick_speed` off; use a fallback server that is not the proxy's first server).
+- The check passes without the plugin. The platform often does the same thing on its own: vanilla leaf decay fires the same event as a decay plugin, and Velocity sends a kicked player to its first server by itself. Run `paper-e2e run --control` for every new scenario (it fails when a scenario has no check that failed), and make the platform's own behavior unable to explain the result (turn `random_tick_speed` off; use a fallback server that is not the proxy's first server).
 - The wrong jar was tested. The plugin jar of a Gradle build is the shadow jar of `./gradlew build`; a stale jar left in `build/libs` is installed without any error. Compare the SHA-256 in the report header.
 - The control channel is broken (the bot died, was disconnected, or missed messages), so a "not received" result is meaningless. Always include the control.
 - A previous step left state behind (dead players, leftover entities, active effects).

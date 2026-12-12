@@ -83,7 +83,7 @@ A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 `paper-e2e check` (formatter, linter with the scenario rules, types, plan) MUST pass before a scenario change is committed; the shared workflow runs it before the scenarios. Its rules are described in the package README and are not repeated here. What it cannot enforce, scenarios MUST follow:
 
 - Every pass criterion of the plan item maps to at least one named expectation, worded as what a player or operator observes. An expectation that only mirrors the implementation is not one.
-- A "must not happen" check has a stated observation window (`t.pause(ms, reason)`, with the number named and its source in a comment) and a positive control in the same scenario (§3).
+- A "must not happen" check is a `t.checkAbsent` with a control that is a check of the same scenario (or, when it cannot be, one named in another scenario with the reason), and a window whose length is a named constant with its source in a comment. Judge whether the control really shows that the observation works: the tooling only checks that it exists and passed.
 - A wait is named by what it waits for: use `act`/`settle`/`waitUntil`, or `t.pause` for game time. A longer pause is never the fix for a flaky check; find the condition to wait for.
 - `expectedErrors` entries state why the error is part of the behavior under test (`because`).
 - A failure in setup is an abort or `UNVERIFIED`, never a pass. Do not catch an error to make a scenario continue.
@@ -91,13 +91,32 @@ A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 - A scenario file contains one scenario; its helpers are plugin-domain functions in `support.ts`. Do not copy harness code, and do not wrap harness calls in repository helpers that only rename them.
 - Comments explain a non-obvious reason (why a pause is that long, why a world is created that way), not what the next line does.
 
+### Enforcement order
+
+A rule about scenario code is enforced by the strongest means that can express it, in this order: **types**, then **lint rules**, then **tests**, then **runtime checks**, and only then prose (§8a). A rule MUST NOT be left to a weaker means when a stronger one can carry it, and a rule written as prose that a stronger means could enforce is a defect of the tooling: change the tooling (the `paper-e2e` package) rather than rely on people and agents remembering it.
+
+- A type makes the wrong thing impossible to write (`t.checkAbsent` has no way to omit its control and window; `expectedErrors` has no way to omit its `because`).
+- A lint rule rejects what the types cannot see (a duration that is a bare number, a `control` that names no check, a swallowed error).
+- A test of the tooling pins behavior that both would otherwise rely on (the lint rules have fixtures; `t.checkAbsent` has unit tests).
+- A runtime check catches what only a run can show (a control that did not pass turns the result `UNVERIFIED`; a control run in which no check of a scenario fails fails the run).
+- Prose covers the rest: judgment about what a check proves, and process.
+
+## Shared helpers
+
+Code that several repositories need belongs in `@okocraft/paper-e2e`; `e2e/support.ts` holds only what is about the plugin's own domain (what a hug looks like, how a tree is built).
+
+- Put a helper in the package when it can be written without knowing the plugin: waiting for a player to reach a backend, granting a permission, finding an entity id, reading what a bot received. Do not wait for a second repository to copy it first.
+- Add it as a method of the environment or the bot (`env.waitForServer`, `bot.entityIdOf`), not as a loose function, so that it is found where the related calls are.
+- When a scenario needs one that the package lacks, open a pull request to `okocraft/public-ops` that adds it. Until it is released, a copy may live in `support.ts` only if the pull request is linked in the description of the change that adds the copy; remove the copy when the release arrives.
+- Before writing a helper in `support.ts`, look for the same job in the package README and in the `support.ts` of other repositories.
+
 ## 9. Showing that a check can fail
 
 A check that has never failed proves nothing, and a scenario that passes on the first run is the most likely one to be wrong. Before a new scenario is relied on:
 
 - **Control run.** Run it once with `paper-e2e run --control` (the plugin under test is not installed). The checks that prove the plugin's behavior MUST fail there, and the checks of the platform's own behavior (the controls inside the scenario) MUST still pass. The report says it is a control run.
 - **Mutation.** For a negative or timing check that a control run cannot show (a cooldown, a permission test), break the plugin on purpose in a scratch copy (remove the cooldown, grant the permission) and confirm that exactly the check for that rule fails. Never commit the mutation.
-- A negative check ("must not be delivered") MUST sit next to a positive control in the same scenario (§3). The control run and mutation do not replace it.
+- A negative check ("must not be delivered") is a `t.checkAbsent` and MUST have a positive control (§3). The control run and mutation do not replace it. A control run MUST end with every scenario having at least one failing check (`paper-e2e run --control` fails otherwise).
 
 ## 10. Velocity
 
