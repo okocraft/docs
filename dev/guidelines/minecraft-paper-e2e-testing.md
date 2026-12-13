@@ -23,6 +23,13 @@ Planning and execution are different activities and SHOULD be kept apart:
 
 Execution MUST start from planned operations. If `TESTING.md` is missing or stale, run the planning skill first, or state explicitly which ad-hoc viewpoints were used.
 
+### 2a. Introducing E2E tests to a repository
+
+The order is: analysis of the plugin (behaviors, permissions, commands, configuration, events, risks, and the viewpoints per behavior including what bots cannot show), an independent review of the analysis, the cases (the plan items of `TESTING.md`, with `Covers:`), an independent review of the cases, the scenarios, a code review of the scenarios, a simplification pass, and only then the pull request. The reviewers are fresh: they see the plugin source and the document under review, not the author's reasoning.
+
+- A suspected bug in the plugin is **held**, not encoded. Do not write a check that passes by conforming to the behavior, and do not assert the buggy behavior. Leave the case out of the scenarios, write it under a `## Held cases (suspected bugs)` heading of `TESTING.md` (no `BT`/`OP` id: it is not automated) with the evidence (file and line, what was observed or read, what is expected), and report it to the owner. When unsure whether it is a bug, hold the case and say why. The test pull request does not fix the plugin.
+- Permissions are tested with a real permission plugin (`"dependencies": ["luckperms"]`, `env.permission`, `env.grant`, `env.revoke`), never with `op`; restriction checks use non-operator bots.
+
 ## 3. Evidence rules
 
 An E2E result is only as good as the evidence behind it.
@@ -31,6 +38,7 @@ An E2E result is only as good as the evidence behind it.
 - Every recorded result MUST carry its evidence (the observation, not a restatement of the expectation).
 - Negative behavior ("this must NOT be delivered") MUST be paired with a control that shows the observation channel works, for example the same action outside the protected area.
 - Compare with the platform's own behavior when the plugin claims to reproduce it (for example run the same scenario without the plugin).
+- The server log is evidence too: every scenario gets an implicit `server-errors` check that covers the log from the start of the server (so an error of the plugin's `onEnable` counts, not only errors after the bots joined). An error that a third-party plugin logs on every start is declared in `expectedErrors` with the reason, in the scenarios that see it.
 - A result is `PASS`, `FAIL`, or `UNVERIFIED`. Anything not run, or run in a way that cannot support the claim, is `UNVERIFIED` with the reason. Never report it as `PASS`.
 - Distinguish what was verified at the protocol or event level from what was seen on a real client. Headless bots cannot verify rendering.
 
@@ -41,6 +49,9 @@ An E2E result is only as good as the evidence behind it.
 - Every scenario SHOULD start from a fresh world and plugin data so results do not depend on earlier runs. Persistence checks restart the server on purpose and stop it gracefully.
 - Use the real command and permission path for configuration under test (for example the plugin's own commands run by an operator bot) when that path is what users rely on. Use console commands and the helper plugin only to set up conditions.
 - Pin and record the Minecraft, Paper, Java, dependency, and client versions used.
+- A setup command the console rejects (a gamerule renamed in this Minecraft version, a typo) is an error that fails the scenario with the server's answer; it is never skipped. Gamerule names are snake_case and version-specific.
+- Several servers run at the same time on one machine, each on its own free port. A plugin that opens a port of its own (for example Plan's web server on 8804) MUST be configured not to in the test config, and plugin data that must not survive from one scenario to the next is listed in `reset` (for example `plugins/Plan`).
+- Console commands that the harness sends use the `minecraft:` namespace, because plugins such as EssentialsX replace `tp`, `give` or `gamemode`; scenarios do the same for their own vanilla commands.
 
 ## 5. Protocol client limits
 
@@ -84,6 +95,7 @@ A repository that has E2E tests keeps them in `e2e/` and nowhere else:
 
 - Every pass criterion of the plan item maps to at least one named expectation, worded as what a player or operator observes. An expectation that only mirrors the implementation is not one.
 - A "must not happen" check is a `t.checkAbsent` with a control that is a check of the same scenario (add one to the scenario when it has none: a control in another scenario cannot be judged), and a window whose length is a named constant with its source in a comment. Judge whether the control really shows that the observation works: the tooling only checks that it exists and passed.
+- `paper-e2e check` rejects any `try` statement in a scenario (so no `try/finally` cleanup: the harness stops the server and bots itself), `JSON.stringify` evidence, and a scenario id inside a check key; a `t.step` inside a `t.step` throws when it runs. `observed` holds a snapshot of values (`bot.received()`, a copy of an array), not a live view such as `bot.messages`, because the check is rendered after later actions clear and fill the buffers; `t.checkAbsent` is the exception: its `observe` runs after the window on purpose. `env.act` and `env.say` clear the buffers of every bot, not only the acting one.
 - A wait is named by what it waits for: use `act`/`settle`/`waitUntil`, or `t.pause` for game time. A longer pause is never the fix for a flaky check; find the condition to wait for.
 - `expectedErrors` entries state why the error is part of the behavior under test (`because`).
 - A failure in setup is an abort or `UNVERIFIED`, never a pass. Do not catch an error to make a scenario continue.
@@ -116,7 +128,7 @@ A check that has never failed proves nothing, and a scenario that passes on the 
 
 - **Control run.** Run it once with `paper-e2e run --control` (the plugin under test is not installed). The checks that prove the plugin's behavior MUST fail there, and the checks of the platform's own behavior (the controls inside the scenario) MUST still pass. The report says it is a control run.
 - **Mutation.** For a negative or timing check that a control run cannot show (a cooldown, a permission test), break the plugin on purpose in a scratch copy (remove the cooldown, grant the permission) and confirm that exactly the check for that rule fails. Never commit the mutation.
-- A negative check ("must not be delivered") is a `t.checkAbsent` and MUST have a positive control (§3). The control run and mutation do not replace it. A control run MUST end with every scenario having at least one failing check (`paper-e2e run --control` fails otherwise).
+- A negative check ("must not be delivered") is a `t.checkAbsent` and MUST have a positive control (§3). The control run and mutation do not replace it. A control run MUST end with every scenario having at least one failing check (`paper-e2e run --control` fails otherwise). A scenario that crashed (threw) does not count as having a failing check, locally and in CI alike: the crash shows that the scenario could not run without the plugin, not that its checks can fail, so make it run to its checks.
 
 ## 10. Velocity
 
