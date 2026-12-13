@@ -73,6 +73,7 @@ export default scenario({
 - **Record the exact observation.** Put the received text, packet name, coordinates, or counts in `observed`.
 - **Word expectations as what is observed**, not as the implementation: `"Bob is told Alice hugged him"`, not `"b.messages[0] === ..."`. Each pass criterion of the plan item maps to at least one expectation, and a check with more than four expectations is usually two checks.
 - **One plan item, one file.** A scenario file does not test a neighbor's operation. Helpers shared by several scenarios of the repository go in `support.ts` and are about the plugin's domain (what a hug looks like), never about the harness; a harness helper that several repositories need belongs in the package.
+- **Undecided behaviour: write the expected behaviour and skip it.** When the plugin's behaviour looks wrong but the owner has not decided, write the scenario for the behaviour you consider correct and add `skip: "<the question for the owner>"` (a non-empty string literal). It is reported as `SKIPPED` with the reason, does not fail the run and keeps the plan item covered. Do not weaken the expectation to match the plugin and do not leave it failing. `--only <id>` or `--include-skipped` runs it for investigation; its results never count. Tell the owner about it; they remove the skip, change the expectation or delete the scenario.
 
 ## 4. Useful recipes
 
