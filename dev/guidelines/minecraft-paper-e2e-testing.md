@@ -72,6 +72,15 @@ For a defect:
 
 Durable lessons (new viewpoints, unreliable operations, platform pitfalls) go back into `TESTING.md` through the planning skill's Maintenance workflow, not into the report.
 
+### Undecided behaviour: write the expected behaviour and skip it
+
+When the plugin's behaviour differs from what the plan or common sense expects and the owner has not decided yet whether that is a bug, the scenario MUST NOT be bent to match the plugin, and MUST NOT be left failing.
+
+- Write the scenario with the behaviour you consider **correct**, and mark it skipped with a reason that states the question for the owner (`skip: "..."` in `@okocraft/paper-e2e` 0.6.0 and later; the reason is required). Report the undecided item to the owner at the same time.
+- A skipped scenario is reported as `SKIPPED` with its reason, is not a `PASS`, `FAIL` or `UNVERIFIED`, and does not fail the run; its plan item stays covered. Never describe a skipped scenario as passing.
+- The owner decides, and the skip is then removed: fix the plugin, or change the expectation to the accepted behaviour, or delete the scenario and its plan item. A skip is not a place for a flaky or broken scenario: those stay failing.
+- To look at a skipped scenario, run it explicitly (`--only <id>` or `--include-skipped`); its results never count.
+
 ## 7. Shared tooling
 
 The reference tooling (TypeScript, mineflayer) and the helper plugins live in [okocraft/public-ops `paper-e2e`](https://github.com/okocraft/public-ops/tree/main/paper-e2e) and are used as the package `@okocraft/paper-e2e` (the `paper-e2e` CLI). Projects MUST use it instead of building their own harness, and SHOULD propose improvements there. Do not copy the harness into a repository.
