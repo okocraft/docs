@@ -18,6 +18,8 @@ Tooling is the package `@okocraft/paper-e2e` (the `paper-e2e` CLI; source and RE
 - **`UNVERIFIED` is a valid result.** Report what could not be run and why. Do not widen what a result proves.
 - **Loopback only.** The test server is unauthenticated (`online-mode=false`). The harness refuses non-loopback binding; never work around it.
 - **Do not publish without being asked.** Reproduce, diagnose, and propose a verified fix; push, open pull requests, merge, or release only on explicit request.
+- **Suspected bugs are held, not encoded.** Never write a check that passes by conforming to behavior that looks like a bug; write the case under `## Held cases (suspected bugs)` in `TESTING.md` with its evidence and report it (guideline §2a). Permissions are tested with LuckPerms, never with `op`.
+- **Pipeline order** when a repository gets E2E for the first time: analysis, independent review, cases, independent review, scenarios, code review, simplification, pull request (guideline §2a).
 - Continue with the checks that can run when something in the environment fails. State exactly what was and was not confirmed.
 
 ## Stages
@@ -56,6 +58,8 @@ If the plan lacks the item a scenario needs (for example the baseline `OP-000`),
 ### Stage 3 — Execution
 
 Run each scenario on a fresh server (`paper-e2e run`, `--only <id>` to re-run). A scenario that throws is a `FAIL`; investigate whether the plugin or the scenario is wrong before reporting. Repeat a failing scenario once with logging before concluding. Do not retry until it passes.
+
+A crashed scenario does not count as one whose check failed: under `--control` every scenario needs a real failing check, and the plugin's own commands in `setupCommands` crash the scenario there (the plugin is not installed), so keep them out of `setupCommands`.
 
 Show that each new scenario can fail: run `paper-e2e run --control` once (the plugin under test is not installed; its checks must fail and its controls must pass), and use a mutation of the plugin in a scratch copy for rules that a control run cannot show (see the guideline, "Showing that a check can fail").
 
