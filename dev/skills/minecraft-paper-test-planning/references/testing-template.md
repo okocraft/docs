@@ -99,6 +99,12 @@ Describe the plugin's game-facing functionality covered by these guidelines, the
 
 **Recommended verification:** <Prefer an existing OP, optionally with a precise additional observation.>
 
+## Held Cases (Suspected Bugs)
+
+<!-- Cases that look like plugin bugs and are deliberately NOT automated: no BT/OP id. Keep the heading even when empty only if the repository has such cases; otherwise omit the section. -->
+
+- <Case>: <evidence (file:line, what was observed or read)>; <what is expected>.
+
 ## Test Design Notes
 
 <Any plugin-specific fixture, world setup, permission, tick timing, or reproducibility guidance that will remain useful across releases.>
